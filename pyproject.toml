@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=70"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "keyword-spotting"
+version = "0.1.0"
+description = "Streaming keyword spotting: PyTorch training, int8 ONNX inference"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = ["numpy>=2.0", "onnxruntime>=1.19"]
+
+[project.optional-dependencies]
+train = ["torch>=2.4", "onnx>=1.16", "onnxscript>=0.1"]
+dev = ["keyword-spotting[train]", "pytest>=8.0", "ruff>=0.6"]
+
+[project.scripts]
+kws = "kws.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
