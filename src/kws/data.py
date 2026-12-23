@@ -112,14 +112,29 @@ def shift(audio: np.ndarray, offsets: np.ndarray) -> np.ndarray:
 
 
 def make_examples(
-    clips: Clips, rng: np.random.Generator, *, augment: bool, background_share: float = 0.12
+    clips: Clips,
+    rng: np.random.Generator,
+    *,
+    augment: bool,
+    background_share: float = 0.12,
+    fragment_share: float = 0.2,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Waveforms and labels, including synthetic background clips."""
+    """Waveforms and labels, including synthetic background clips.
+
+    With ``augment`` some words are also added pushed half out of the window and labelled
+    "unknown". A sliding window sees such fragments all the time, and without them the
+    model happily hears "up" in the end of "stop".
+    """
     lookup = {word: index for index, word in enumerate(KEYWORDS)}
     labels = np.array([lookup.get(word, UNKNOWN) for word in clips.words])
     audio = clips.audio
     if augment:
-        audio = shift(audio, rng.integers(-2400, 2401, len(audio)))
+        cut = rng.permutation(len(audio))[: int(len(audio) * fragment_share)]
+        distance = rng.integers(8000, 12_001, len(cut)) * rng.choice([-1, 1], len(cut))
+        fragments = shift(audio[cut], distance)
+        audio = shift(audio, rng.integers(-3200, 3201, len(audio)))
+        audio = np.concatenate([audio, fragments])
+        labels = np.concatenate([labels, np.full(len(cut), UNKNOWN)])
         audio = audio * rng.uniform(0.5, 1.5, (len(audio), 1)).astype(np.float32)
         noisy = add_noise(audio, noise(rng, len(audio)), rng.uniform(0, 30, len(audio)))
         audio = np.where(rng.random((len(audio), 1)) < 0.8, noisy, audio)

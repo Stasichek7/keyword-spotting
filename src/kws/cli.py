@@ -55,11 +55,11 @@ def run_evaluate(args) -> None:
         print(name, json.dumps(report["clips"][name]), flush=True)
 
     model = OnnxModel(args.models / "kws.int8.onnx")
-    thresholds = (0.5, 0.6, 0.7, 0.8, 0.85, 0.9)
+    thresholds = (0.4, 0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9)
     audio, events = make_stream(parts["val"], seed=1, snr_db=args.snr)
     seconds = len(audio) / data.SAMPLE_RATE
     sweep = {t: score_stream(run_stream(model, audio, t), events, seconds) for t in thresholds}
-    # F-beta style choices hide the trade-off; take the strictest rule a user would state.
+    # The lowest threshold within the false alarm budget detects the most words.
     allowed = [t for t in thresholds if sweep[t]["false_alarms_per_hour"] <= args.max_false_alarms]
     chosen = min(allowed, default=max(thresholds))
     audio, events = make_stream(parts["test"], seed=2, snr_db=args.snr)

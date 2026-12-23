@@ -65,10 +65,13 @@ def test_shift_and_fit_length():
 def test_examples_are_labelled():
     clips = Clips(np.stack([tone(300)] * 20), np.array(["yes", "left"] * 10))
     audio, labels = make_examples(clips, np.random.default_rng(0), augment=True)
-    assert audio.shape == (22, CLIP) and audio.dtype == np.float32
+    # 20 words, 4 fragments, 2 background clips
+    assert audio.shape == (26, CLIP) and audio.dtype == np.float32
     assert np.abs(audio).max() <= 1
     assert labels[:2].tolist() == [0, UNKNOWN]
-    assert labels[-2:].tolist() == [BACKGROUND] * 2
+    assert labels[20:].tolist() == [UNKNOWN] * 4 + [BACKGROUND] * 2
+    plain, _ = make_examples(clips, np.random.default_rng(0), augment=False)
+    assert np.array_equal(plain[:20], clips.audio)
 
 
 def test_wav_round_trip(tmp_path):
